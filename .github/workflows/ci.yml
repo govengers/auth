@@ -32,7 +32,7 @@ jobs:
     with:
       e2e: true
       full: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') }}
-      budget-seconds: 480 # TST-018: fails a run that is not full when its checks took over 480 s
+      budget-seconds: 600 # TST-018: the org cap; the compose e2e rebuilds its images on a cold dind (104-326 s)
     permissions:
       contents: write # the badges job pushes test and coverage badges to the badges branch
 
