@@ -92,7 +92,9 @@ func (i *instance) requireCleanExit(t *testing.T) {
 	if t.Failed() {
 		t.Logf("forwardauth output:\n%s", i.output.String())
 	}
-	_ = i.command.Process.Signal(syscall.SIGTERM) // an exited process cannot be signalled; that is fine
+	// No SIGTERM of its own: the test context, cancelled before cleanup, already sent one (newCommand's Cancel). A
+	// second one can land after the binary's deferred signal.NotifyContext stop restored the default action and
+	// kill it mid-exit ("signal: terminated").
 	select {
 	case <-i.exited:
 	case <-time.After(stopTimeout):
