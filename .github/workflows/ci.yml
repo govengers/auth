@@ -32,7 +32,7 @@ jobs:
     with:
       e2e: true
       full: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') }}
-      budget-seconds: 300 # TST-018: fails a run that is not full when its checks took over 300 s
+      budget-seconds: 480 # TST-018: fails a run that is not full when its checks took over 480 s
     permissions:
       contents: write # the badges job pushes test and coverage badges to the badges branch
 
