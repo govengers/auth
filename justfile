@@ -20,9 +20,9 @@ lint:
     golangci-lint run ./...
 
 # Unit tests with -race; gates total and per-package coverage (excluding cmd, examples, fakes, tests)
-test:
+test *flags:
     mkdir -p sandbox
-    {{postgrestest}} {{gotestsum}} --format testname --jsonfile sandbox/unit.json -- -race -coverprofile=sandbox/unit.raw.cover ./...
+    {{postgrestest}} {{gotestsum}} --format testname --jsonfile sandbox/unit.json -- -race -coverprofile=sandbox/unit.raw.cover {{flags}} ./...
     grep -v -E '{{excluded}}' sandbox/unit.raw.cover > sandbox/unit.cover
     go tool cover -func=sandbox/unit.cover > sandbox/unit.func
     awk -v threshold={{coverage_threshold}} '/^total:/ { found = 1; sub("%", "", $3); print "coverage " $3 "%"; if ($3 + 0 < threshold) { print "coverage is below " threshold "%"; exit 1 } } END { if (!found) { print "no coverage total"; exit 1 } }' sandbox/unit.func
@@ -37,7 +37,7 @@ docker-build:
     docker build -f docker/forwardauth.Dockerfile --build-arg VERSION={{version}} -t {{image}}:{{version}} .
 
 # End-to-end: binary subprocess suite (with binary coverage) and the docker compose suite; the stack is always stopped
-test-e2e:
+test-e2e *flags:
     #!/usr/bin/env bash
     set -euo pipefail
     compose="docker compose -f test/e2e/compose/compose.yml"
@@ -51,8 +51,14 @@ test-e2e:
     go build -cover -o sandbox/forwardauth-e2e ./cmd/forwardauth
     $compose up --detach --build --wait
     export E2E_BINARY={{justfile_directory()}}/sandbox/forwardauth-e2e GOCOVERDIR={{justfile_directory()}}/sandbox/coverage
-    {{gotestsum}} --format testname --jsonfile sandbox/e2e.json -- -tags e2e -count=1 ./test/e2e/...
+    {{gotestsum}} --format testname --jsonfile sandbox/e2e.json -- -tags e2e -count=1 {{flags}} ./test/e2e/...
     go tool covdata percent -i=sandbox/coverage
+
+# Every unit test, uncached and shuffled: the nightly run and before a release (TST-014, TST-005)
+test-all: (test "-count=1" "-shuffle=on")
+
+# The end-to-end suite, shuffled: the nightly run and before a release (TST-011, TST-005)
+test-e2e-all: (test-e2e "-shuffle=on")
 
 # Scan for known vulnerabilities in reachable code
 vulncheck:
